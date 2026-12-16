@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Check, Play, X } from 'lucide-react';
 import useModalBehavior from '../useModalBehavior';
 import { tmdbApi } from '../utils/tmdbApi';
+import { movieStreamUrl } from '../utils/watchLink';
 import './MovieDetailsModal.css';
 
 const TMDB_IMAGE_URL = 'https://image.tmdb.org/t/p';
@@ -76,7 +77,7 @@ const MovieDetailsModal = ({ movieDetails, onClose, onPlayStream }) => {
         title: `${movieDetails.title} S${season.toString().padStart(2, '0')}E${episode.toString().padStart(2, '0')}`
       };
     } else {
-      streamUrlToPlay = `https://vidsrc.sh/embed/movie/${movieDetails.tmdb}`;
+      streamUrlToPlay = movieStreamUrl(movieDetails.tmdb);
       streamDetailsToPass = movieDetails;
     }
 

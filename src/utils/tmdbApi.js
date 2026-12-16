@@ -152,6 +152,13 @@ export const tmdbApi = {
     }
   },
 
+  // Get one movie in the same shape as the browse rows, or null if the id is unknown
+  getMovie: async (movieId) => {
+    const movie = await tmdbApi.getMovieDetails(movieId);
+    if (!movie?.id || !movie.title) return null;
+    return mapMovie({ ...movie, genre_ids: movie.genres?.map(genre => genre.id) });
+  },
+
   // Get TV show details
   getTVShowDetails: async (showId) => {
     try {

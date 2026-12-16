@@ -38,6 +38,8 @@ import useWakeLock from './useWakeLock';
 import StreamHelp from './components/StreamHelp';
 import StreamNotice from './components/StreamNotice';
 import { deviceType, isTouchDevice, canFullscreenPage } from './deviceProfile';
+import { tmdbApi } from './utils/tmdbApi';
+import { parseWatchLink, hasWatchParams, stripWatchParams, movieStreamUrl } from './utils/watchLink';
 
 const MATCH_REFRESH_INTERVAL_MS = 60000;
 const PIP_RESIZE_CORNERS = ['nw', 'ne', 'sw', 'se'];
@@ -61,6 +63,8 @@ const App = () => {
   const [showEditStreams, setShowEditStreams] = useState(false);
   const [showScoreboard, setShowScoreboard] = useState(false);
   const [toast, setToast] = useState(null);
+  // Progress and errors for a ?watch= link, shown in either view
+  const [watchLinkNotice, setWatchLinkNotice] = useState(null);
   const [scoreDrag, setScoreDrag] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
   const profile = useProfile();
@@ -352,6 +356,36 @@ const App = () => {
       return false;
     }
   };
+
+  // The link effect runs once, after a lookup, so it calls the latest handleStreamSelect
+  const handleStreamSelectRef = React.useRef(handleStreamSelect);
+  handleStreamSelectRef.current = handleStreamSelect;
+
+  // A ?watch=movie&tmdb=<id> link loads that movie as if it was picked by hand
+  useEffect(() => {
+    const { search, href } = window.location;
+    if (!hasWatchParams(search)) return undefined;
+
+    const link = parseWatchLink(search);
+    // Cleared at once, so a reload, or StrictMode running this twice, can't add it again
+    window.history.replaceState(window.history.state, '', stripWatchParams(href));
+    if (!link) {
+      setWatchLinkNotice({ message: "That link doesn't point to a movie StreamBuddy can play." });
+      return undefined;
+    }
+
+    setWatchLinkNotice({ message: `Loading ${link.title || 'movie'}…` });
+    tmdbApi.getMovie(link.tmdb).then(async (movie) => {
+      if (!movie) {
+        setWatchLinkNotice({ message: `${link.title || 'That movie'} couldn't be found.` });
+        return;
+      }
+      const isPlaying = await handleStreamSelectRef.current(movieStreamUrl(movie.tmdb), movie);
+      setWatchLinkNotice(isPlaying ? null : { message: `${movie.title} couldn't be loaded. Try another title.` });
+    });
+    return undefined;
+  }, []);
+  const dismissWatchLinkNotice = useCallback(() => setWatchLinkNotice(null), []);
 
   const handleEnterStreamView = () => {
     setCurrentView('stream-view');
@@ -1012,6 +1046,8 @@ return (
         />
       )}
       
+      <UndoToast toast={watchLinkNotice} onDismiss={dismissWatchLinkNotice} />
+
       <Analytics />
     </div>
   );
