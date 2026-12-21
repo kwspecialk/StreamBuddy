@@ -72,10 +72,11 @@ describe('groupScoreboard', () => {
     const nba = game('nba', { league: 'nba', status: 'pre', start: NOW + 60 * 60 * 1000 });
     const pl = game('pl', { league: 'pl', status: 'final' });
     const cfb = game('cfb', { league: 'cfb' });
-    const rows = build({ scores: [pl, nba, ...scores, cfb] });
+    const cbb = game('cbb', { league: 'cbb', period: 2, clockSec: 600 });
+    const rows = build({ scores: [pl, cbb, nba, ...scores, cfb] });
 
     expect(groupScoreboard(rows, 'all', new Set()).map(s => [s.id, s.label])).toEqual([
-      ['nfl', 'NFL'], ['cfb', 'College Football'], ['nba', 'NBA'], ['pl', 'Premier League']
+      ['nfl', 'NFL'], ['cfb', 'College Football'], ['nba', 'NBA'], ['cbb', 'College Basketball'], ['pl', 'Premier League']
     ]);
   });
 

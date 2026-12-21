@@ -25,6 +25,12 @@ describe('lateness', () => {
     expect(lateness(game({ period: 4, clockSec: 0 }))).toBe(1);
   });
 
+  it('plays college basketball in two 20-minute halves', () => {
+    expect(lateness(game({ league: 'cbb', period: 2, clockSec: 1200 }))).toBe(0.5);
+    expect(lateness(game({ league: 'cbb', period: 2, clockSec: 300 }))).toBe(0.875);
+    expect(lateness(game({ league: 'cbb', period: 3, clockSec: 300 }))).toBe(1);
+  });
+
   it('counts up for soccer and treats overtime as late', () => {
     expect(lateness(game({ league: 'pl', period: 2, clockSec: 4050 }))).toBe(0.75);
     expect(lateness(game({ period: 5, clockSec: 300 }))).toBe(1);

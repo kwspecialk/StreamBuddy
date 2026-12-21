@@ -3,7 +3,7 @@ import { findScore } from './matchScores';
 import { findMatchForUrl } from './ppvApi';
 import { gamePulse, isFollowedGame, isInPlay } from './gamePulse';
 
-const US_LEAGUES = ['nfl', 'cfb', 'nba', 'nhl', 'nbl'];
+const US_LEAGUES = ['nfl', 'cfb', 'nba', 'cbb', 'nhl', 'nbl'];
 
 // US games read away @ home; soccer lists the home side first
 export const gameLabel = (game) => {
@@ -60,6 +60,7 @@ export const LEAGUES = [
   ['nfl', 'NFL'],
   ['cfb', 'College Football'],
   ['nba', 'NBA'],
+  ['cbb', 'College Basketball'],
   ['nbl', 'NBL'],
   ['nhl', 'NHL'],
   ['pl', 'Premier League'],

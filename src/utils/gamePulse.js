@@ -6,12 +6,13 @@ const SOON_MS = 15 * 60 * 1000;
 const SPORTS = {
   football: { periods: 4, periodSec: 900, scale: 17 },
   basketball: { periods: 4, periodSec: 720, scale: 15 },
+  collegeBasketball: { periods: 2, periodSec: 1200, scale: 15 },
   nbl: { periods: 4, periodSec: 600, scale: 15 },
   hockey: { periods: 3, periodSec: 1200, scale: 3 },
   soccer: { periods: 2, periodSec: 2700, scale: 3, countsUp: true }
 };
 
-const LEAGUE_SPORTS = { nfl: 'football', cfb: 'football', nba: 'basketball', nbl: 'nbl', nhl: 'hockey' };
+const LEAGUE_SPORTS = { nfl: 'football', cfb: 'football', nba: 'basketball', cbb: 'collegeBasketball', nbl: 'nbl', nhl: 'hockey' };
 
 const BONUS = { upset: 0.15, overtime: 0.2, redZone: 0.1, following: 0.25, fantasyEach: 0.05, fantasyMax: 0.15 };
 
