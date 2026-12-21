@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Star, Pin } from 'lucide-react';
+import { X, Star, Pin, ChevronDown } from 'lucide-react';
 import { useEscapeKey } from '../useModalBehavior';
 import { countFor, groupScoreboard, statusText } from '../utils/scoreboard';
 import { isFollowedGame, isInPlay, leaderOf, teamKey } from '../utils/gamePulse';
@@ -237,6 +237,8 @@ const ScoreboardDrawer = ({
   isDocked,
   canDock,
   onToggleDock,
+  collapsedLeagues,
+  onToggleLeague,
   focus
 }) => {
   const [filter, setFilter] = useState('live');
@@ -317,29 +319,54 @@ const ScoreboardDrawer = ({
 
       <div className="scoreboard__body" onPointerEnter={(event) => event.pointerType === 'mouse' && freeze()} onPointerLeave={unfreeze}>
         {ordered.length === 0 && <p className="scoreboard__empty">{emptyText({ rows, filter, follows, scoresStatus })}</p>}
-        {ordered.map(section => (
-          <section key={section.id} className="scoreboard__section" aria-label={section.label}>
-            {filter !== 'live' && <h3 className="scoreboard__section-title">{section.label}</h3>}
-            <ul className="scoreboard__list">
-              {section.rows.map(row => (
-                <GameRow
-                  key={row.game.id}
-                  row={row}
-                  isOpen={openGameId === row.game.id}
-                  onToggle={() => setOpenGameId(current => (current === row.game.id ? null : row.game.id))}
-                  follows={follows}
-                  isPinned={pinnedIds.has(row.game.id)}
-                  onTogglePin={onTogglePin}
-                  canDrag={canDrag}
-                  onDragStateChange={onDragStateChange}
-                  onWatchNow={closeMenuThen(onWatchNow)}
-                  onAdd={closeMenuThen(onAdd)}
-                  menuProps={{ tiles, canAdd, onReplace: closeMenuThen(onReplace), onToggleFollow }}
-                />
-              ))}
-            </ul>
-          </section>
-        ))}
+        {ordered.map(section => {
+          // A league holding the game the ticker just opened stays open even if it was collapsed
+          const isCollapsed = collapsedLeagues.has(section.id) && !section.rows.some(row => row.game.id === openGameId);
+          const listId = `scoreboard-league-${section.id}`;
+          return (
+            <section key={section.id} className={`scoreboard__section${isCollapsed ? ' scoreboard__section--collapsed' : ''}`} aria-label={section.label}>
+              <h3 className="scoreboard__league">
+                <button
+                  type="button"
+                  className="scoreboard__league-toggle"
+                  aria-expanded={!isCollapsed}
+                  aria-controls={listId}
+                  onClick={() => {
+                    if (!isCollapsed && section.rows.some(row => row.game.id === openGameId)) setOpenGameId(null);
+                    onToggleLeague(section.id);
+                  }}
+                >
+                  <ChevronDown className="scoreboard__league-chevron" size={16} strokeWidth={2} aria-hidden="true" />
+                  <span className="scoreboard__league-name">{section.label}</span>
+                  <span className="scoreboard__league-count">
+                    {section.liveCount > 0 && filter !== 'live' && <span className="scoreboard__league-live">{section.liveCount} live</span>}
+                    {section.rows.length}
+                  </span>
+                </button>
+              </h3>
+              {!isCollapsed && (
+                <ul className="scoreboard__list" id={listId}>
+                  {section.rows.map(row => (
+                    <GameRow
+                      key={row.game.id}
+                      row={row}
+                      isOpen={openGameId === row.game.id}
+                      onToggle={() => setOpenGameId(current => (current === row.game.id ? null : row.game.id))}
+                      follows={follows}
+                      isPinned={pinnedIds.has(row.game.id)}
+                      onTogglePin={onTogglePin}
+                      canDrag={canDrag}
+                      onDragStateChange={onDragStateChange}
+                      onWatchNow={closeMenuThen(onWatchNow)}
+                      onAdd={closeMenuThen(onAdd)}
+                      menuProps={{ tiles, canAdd, onReplace: closeMenuThen(onReplace), onToggleFollow }}
+                    />
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })}
       </div>
 
       <div className="scoreboard__options">

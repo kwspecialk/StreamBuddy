@@ -11,7 +11,7 @@ const SPORTS = {
   soccer: { periods: 2, periodSec: 2700, scale: 3, countsUp: true }
 };
 
-const LEAGUE_SPORTS = { nfl: 'football', nba: 'basketball', nbl: 'nbl', nhl: 'hockey' };
+const LEAGUE_SPORTS = { nfl: 'football', cfb: 'football', nba: 'basketball', nbl: 'nbl', nhl: 'hockey' };
 
 const BONUS = { upset: 0.15, overtime: 0.2, redZone: 0.1, following: 0.25, fantasyEach: 0.05, fantasyMax: 0.15 };
 

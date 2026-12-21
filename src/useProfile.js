@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
-import { loadProfile, saveProfile, toggleTeam, updateScoreMode } from './utils/profile';
+import { loadProfile, saveProfile, toggleCollapsed, toggleTeam, updateScoreMode } from './utils/profile';
 import { moveCard, pinCard, unpinCard } from './utils/scoreCards';
 
 // The saved profile: followed teams as a Set of "league:ABBR" keys, pinned score cards and
-// the ticker and drawer settings. Every change is saved straight away.
+// the ticker and drawer settings, and the drawer's collapsed leagues. Every change is saved straight away.
 const useProfile = () => {
   const [profile, setProfile] = useState(loadProfile);
 
@@ -17,7 +17,7 @@ const useProfile = () => {
 
   const toggleFollow = useCallback((key) => change(current => toggleTeam(current, key)), [change]);
 
-  const { cards, ticker, drawer } = profile.scoreMode;
+  const { cards, ticker, drawer, collapsed } = profile.scoreMode;
 
   // Returns false when the device's card limit is reached
   const pin = (id, options) => {
@@ -35,9 +35,15 @@ const useProfile = () => {
   // 'auto' lets the window decide; 'dock' or 'float' is the viewer's own pick
   const setDrawerMode = useCallback((mode) => change(current => updateScoreMode(current, { drawer: mode })), [change]);
 
+  const toggleLeague = useCallback((league) => change(current => updateScoreMode(current, {
+    collapsed: toggleCollapsed(current.scoreMode.collapsed, league)
+  })), [change]);
+
+  const collapsedLeagues = useMemo(() => new Set(collapsed), [collapsed]);
+
   const follows = useMemo(() => new Set(profile.follow.teams), [profile.follow.teams]);
 
-  return { follows, toggleFollow, cards, pin, unpin, move, isTickerOn: ticker, toggleTicker, drawerMode: drawer, setDrawerMode };
+  return { follows, toggleFollow, cards, pin, unpin, move, isTickerOn: ticker, toggleTicker, drawerMode: drawer, setDrawerMode, collapsedLeagues, toggleLeague };
 };
 
 export default useProfile;

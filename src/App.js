@@ -892,6 +892,8 @@ return (
         isDocked={isDrawerDocked}
         canDock={canDock}
         onToggleDock={() => profile.setDrawerMode(isDrawerDocked ? 'float' : 'dock')}
+        collapsedLeagues={profile.collapsedLeagues}
+        onToggleLeague={profile.toggleLeague}
         focus={scoreboardFocus}
       />
 

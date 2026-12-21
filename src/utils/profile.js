@@ -1,9 +1,10 @@
 // Everything a viewer saves, as one versioned doc so it can sync to an account later.
-// v2 added Score Mode: pinned score cards, the ticker setting and where the scores drawer goes.
+// v2 added Score Mode: pinned score cards, the ticker setting, where the scores drawer goes
+// and which of its leagues are collapsed.
 export const PROFILE_KEY = 'streambuddy.profile';
 const VERSION = 2;
 
-const emptyScoreMode = () => ({ cards: [], ticker: false, drawer: 'auto' });
+const emptyScoreMode = () => ({ cards: [], ticker: false, drawer: 'auto', collapsed: [] });
 
 const DRAWER_MODES = ['auto', 'dock', 'float'];
 
@@ -21,7 +22,8 @@ const migrate = (saved) => {
 
   const cards = Array.isArray(saved.scoreMode?.cards) ? saved.scoreMode.cards.filter(isCard) : [];
   const drawer = DRAWER_MODES.includes(saved.scoreMode?.drawer) ? saved.scoreMode.drawer : 'auto';
-  return { ...saved, scoreMode: { cards, ticker: saved.scoreMode?.ticker === true, drawer } };
+  const collapsed = Array.isArray(saved.scoreMode?.collapsed) ? saved.scoreMode.collapsed.filter(id => typeof id === 'string') : [];
+  return { ...saved, scoreMode: { cards, ticker: saved.scoreMode?.ticker === true, drawer, collapsed } };
 };
 
 export const loadProfile = () => {
@@ -46,5 +48,8 @@ export const toggleTeam = (profile, key) => {
     : [...profile.follow.teams, key];
   return { ...profile, follow: { ...profile.follow, teams } };
 };
+
+export const toggleCollapsed = (collapsed, league) =>
+  (collapsed.includes(league) ? collapsed.filter(id => id !== league) : [...collapsed, league]);
 
 export const updateScoreMode = (profile, changes) => ({ ...profile, scoreMode: { ...profile.scoreMode, ...changes } });

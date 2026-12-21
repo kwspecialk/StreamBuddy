@@ -130,12 +130,94 @@
   font-size: var(--font-size-sm);
 }
 
-.scoreboard__section-title {
-  margin: var(--space-md) var(--space-sm) var(--space-xs);
+.scoreboard__section + .scoreboard__section {
+  margin-top: var(--space-xs);
+  border-top: 1px solid var(--color-dark-border);
+}
+
+/* League headers: the whole bar toggles its games */
+.scoreboard__league {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  background: var(--color-dark-bg-secondary);
+}
+
+.scoreboard__league-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition-colors);
+}
+
+.scoreboard__league-toggle:hover {
+  color: var(--color-text-primary);
+  background: var(--color-dark-surface);
+}
+
+.scoreboard__league-toggle:focus-visible {
+  outline: 2px solid var(--color-p);
+  outline-offset: -2px;
+}
+
+.scoreboard__league-chevron {
+  flex: none;
+  color: var(--color-text-muted);
+  transition: transform 150ms ease;
+}
+
+.scoreboard__section--collapsed .scoreboard__league-chevron {
+  transform: rotate(-90deg);
+}
+
+.scoreboard__league-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scoreboard__league-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
 
+.scoreboard__league-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-text-primary);
+}
+
+.scoreboard__league-live::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-live);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scoreboard__league-chevron { transition: none; }
 }
 
 .scoreboard__list {
