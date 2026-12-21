@@ -121,6 +121,9 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* Room for the scrollbar is kept even when the list fits, so opening a league doesn't
+     push the rows sideways */
+  scrollbar-gutter: stable;
   padding: var(--space-xs) var(--space-sm) var(--space-md);
 }
 
@@ -135,7 +138,96 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
+}
 
+.scoreboard__section + .scoreboard__section {
+  margin-top: var(--space-xs);
+  border-top: 1px solid var(--color-dark-border);
+}
+
+/* League headers: the whole bar toggles its games */
+.scoreboard__league {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  background: var(--color-dark-bg-secondary);
+}
+
+.scoreboard__league-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition-colors);
+}
+
+.scoreboard__league-toggle:hover {
+  color: var(--color-text-primary);
+  background: var(--color-dark-surface);
+}
+
+.scoreboard__league-toggle:focus-visible {
+  outline: 2px solid var(--color-p);
+  outline-offset: -2px;
+}
+
+.scoreboard__league-chevron {
+  flex: none;
+  color: var(--color-text-muted);
+  transition: transform 150ms ease;
+}
+
+.scoreboard__section--collapsed .scoreboard__league-chevron {
+  transform: rotate(-90deg);
+}
+
+.scoreboard__league-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scoreboard__league-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.scoreboard__league-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-text-primary);
+}
+
+.scoreboard__league-live::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-live);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scoreboard__league-chevron { transition: none; }
 }
 
 .scoreboard__list {
@@ -150,7 +242,8 @@
 /* View options along the bottom: plain switches, quieter than the filters above */
 .scoreboard__options {
   display: flex;
-  gap: var(--space-lg);
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
   padding: var(--space-sm) var(--space-lg);
   border-top: 1px solid var(--color-dark-border);
 }
@@ -656,4 +749,87 @@
   .undo-toast {
     animation: none;
   }
+}
+
+/* League or Pulse, next to the title: quieter than the filters, since it's set once */
+.scoreboard__sort {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 2px;
+  border: 1px solid var(--color-dark-border);
+  border-radius: var(--radius-full);
+}
+
+.scoreboard__sort-option {
+  min-height: 26px;
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: var(--transition-colors);
+}
+
+.scoreboard__sort-option:hover {
+  color: var(--color-text-primary);
+}
+
+.scoreboard__sort-option[aria-pressed="true"] {
+  background: var(--color-dark-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.scoreboard__sort-option:focus-visible,
+.scoreboard__league-chip:focus-visible {
+  outline: 2px solid var(--color-p);
+  outline-offset: 2px;
+}
+
+.score-badge--league {
+  background: transparent;
+  border: 1px solid var(--color-dark-border-medium);
+  color: var(--color-text-secondary);
+}
+
+/* Which leagues the ticker shows: one chip per league with games in play */
+.scoreboard__ticker-leagues {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  padding-bottom: var(--space-xs);
+}
+
+.scoreboard__ticker-leagues-label {
+  margin-right: var(--space-xs);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.scoreboard__league-chip {
+  min-height: 26px;
+  padding: 0 var(--space-sm);
+  border: 1px dashed var(--color-dark-border-medium);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: line-through;
+  cursor: pointer;
+  transition: var(--transition-colors);
+}
+
+.scoreboard__league-chip[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--color-p);
+  background: var(--color-p-tint);
+  color: var(--color-p);
+  text-decoration: none;
 }

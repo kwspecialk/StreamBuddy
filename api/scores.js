@@ -7,10 +7,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const GAME_WINDOW_MS = 12 * 60 * 60 * 1000;
 const MAX_CACHED_ODDS = 500;
 
-// ppv.st slug prefix -> ESPN sport and league
+// ppv.st slug prefix -> ESPN sport, league and any extra scoreboard query.
+// College scoreboards default to ranked games only: group 80 is all of FBS, group 50 all of Division I.
 const LEAGUES = {
   nfl: ['football', 'nfl'],
+  cfb: ['football', 'college-football', 'groups=80&limit=300'],
   nba: ['basketball', 'nba'],
+  cbb: ['basketball', 'mens-college-basketball', 'groups=50&limit=500'],
   nhl: ['hockey', 'nhl'],
   pl: ['soccer', 'eng.1'],
   laliga: ['soccer', 'esp.1'],
@@ -23,8 +26,9 @@ const LEAGUES = {
   nbl: ['basketball', 'nbl']
 };
 
-// The scoreboard drops odds at kick-off for these; soccer keeps them and ESPN has none for NBL
-const LEAGUES_NEEDING_CORE_ODDS = ['nfl', 'nba', 'nhl'];
+// The scoreboard drops odds at kick-off for these; soccer keeps them and ESPN has none for NBL.
+// College basketball drops them too, but a busy day has dozens of games live at once, so it goes without.
+const LEAGUES_NEEDING_CORE_ODDS = ['nfl', 'cfb', 'nba', 'nhl'];
 
 // Pre-game lines stop changing at kick-off, so warm instances can reuse them
 const preGameOdds = new Map();
@@ -110,9 +114,9 @@ export const trimEvent = (event, league) => {
 };
 
 const fetchLeague = async (league, dates) => {
-  const [sport, espnLeague] = LEAGUES[league];
+  const [sport, espnLeague, query] = LEAGUES[league];
   const boards = await Promise.allSettled(dates.map(date =>
-    fetchJson(`${SCOREBOARD_URL}/${sport}/${espnLeague}/scoreboard?dates=${date}`)
+    fetchJson(`${SCOREBOARD_URL}/${sport}/${espnLeague}/scoreboard?dates=${date}${query ? `&${query}` : ''}`)
   ));
 
   const games = new Map();

@@ -292,23 +292,6 @@
 }
 
 /* Scrollbar Styling for Modal Content */
-.modal__content::-webkit-scrollbar {
-  width: 6px;
-}
-
-.modal__content::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.modal__content::-webkit-scrollbar-thumb {
-  background: var(--color-p);
-  border-radius: 3px;
-}
-
-.modal__content::-webkit-scrollbar-thumb:hover {
-  background: var(--color-s);
-}
-
 /* Responsive Modal Design */
 @media (max-width: 768px) {
   .modal-backdrop {

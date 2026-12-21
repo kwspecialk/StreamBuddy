@@ -1,4 +1,4 @@
-import { buildScoreboard, groupScoreboard, countFor, gameLabel } from './scoreboard';
+import { buildScoreboard, groupScoreboard, countFor, gameLabel, leagueName, leagueShortName } from './scoreboard';
 
 const NOW = 1793556000000;
 
@@ -57,12 +57,36 @@ describe('groupScoreboard', () => {
   it('shows only live games by Pulse in the live filter', () => {
     const sections = groupScoreboard(build(), 'live', new Set());
 
-    expect(sections.map(s => s.id)).toEqual(['live']);
+    expect(sections.map(s => s.id)).toEqual(['nfl']);
     expect(sections[0].rows.map(r => r.game.id)).toEqual(['close', 'blowout']);
   });
 
-  it('adds upcoming and final sections for the whole day', () => {
-    expect(groupScoreboard(build(), 'all', new Set()).map(s => s.id)).toEqual(['live', 'upcoming', 'final']);
+  it('orders a league live first, then later today, then finals', () => {
+    const [nfl] = groupScoreboard(build(), 'all', new Set());
+
+    expect(nfl).toMatchObject({ id: 'nfl', label: 'NFL', liveCount: 2, isDone: false });
+    expect(nfl.rows.map(r => r.game.id)).toEqual(['close', 'blowout', 'later', 'done']);
+  });
+
+  it('keeps leagues in sport order and moves finished ones to the bottom', () => {
+    const nba = game('nba', { league: 'nba', status: 'pre', start: NOW + 60 * 60 * 1000 });
+    const pl = game('pl', { league: 'pl', status: 'final' });
+    const cfb = game('cfb', { league: 'cfb' });
+    const cbb = game('cbb', { league: 'cbb', period: 2, clockSec: 600 });
+    const rows = build({ scores: [pl, cbb, nba, ...scores, cfb] });
+
+    expect(groupScoreboard(rows, 'all', new Set()).map(s => [s.id, s.label])).toEqual([
+      ['nfl', 'NFL'], ['cfb', 'College Football'], ['nba', 'NBA'], ['cbb', 'College Basketball'], ['pl', 'Premier League']
+    ]);
+  });
+
+  it('sorted by Pulse, mixes leagues into live, later today and final', () => {
+    const nba = game('nba', { league: 'nba', teams: [{ abbr: 'BOS', score: '50' }, { abbr: 'NYK', score: '50' }], period: 4, clockSec: 60 });
+    const rows = build({ scores: [...scores, nba] });
+    const sections = groupScoreboard(rows, 'all', new Set(), 'pulse');
+
+    expect(sections.map(s => [s.id, s.kind])).toEqual([['live', 'status'], ['upcoming', 'status'], ['final', 'status']]);
+    expect(sections[0].rows.map(r => r.game.id)).toEqual(['nba', 'close', 'blowout']);
   });
 
   it('filters to followed teams and counts each filter', () => {
@@ -80,5 +104,13 @@ describe('gameLabel', () => {
   it('uses @ for US leagues and v for soccer', () => {
     expect(gameLabel(close)).toBe('BAL @ BUF');
     expect(gameLabel({ ...close, league: 'pl' })).toBe('BAL v BUF');
+  });
+});
+
+describe('league names', () => {
+  it('has a full and a short name, and falls back to the id', () => {
+    expect([leagueName('cbb'), leagueShortName('cbb')]).toEqual(['College Basketball', 'CBB']);
+    expect(leagueShortName('pl')).toBe('EPL');
+    expect(leagueName('ufc')).toBe('UFC');
   });
 });

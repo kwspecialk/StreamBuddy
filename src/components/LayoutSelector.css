@@ -199,23 +199,6 @@
 }
 
 /* Scrollbar for layout menu */
-.layout-menu-grid::-webkit-scrollbar {
-  width: 4px;
-}
-
-.layout-menu-grid::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.layout-menu-grid::-webkit-scrollbar-thumb {
-  background: var(--color-dark-border);
-  border-radius: 2px;
-}
-
-.layout-menu-grid::-webkit-scrollbar-thumb:hover {
-  background: var(--color-p);
-}
-
 /* Responsive adjustments for layout selector */
 @media (max-width: 768px) {
   .layout-controls {

@@ -26,7 +26,7 @@ import ScoreboardDrawer from './components/ScoreboardDrawer';
 import UndoToast from './components/UndoToast';
 import ScoreCards from './components/ScoreCards';
 import ScoreTicker from './components/ScoreTicker';
-import { pinnedRows, tickerRows } from './utils/scoreCards';
+import { pinnedRows, tickerLeagues, tickerRows } from './utils/scoreCards';
 import { DOCK_MIN_SCREEN, drawerFit } from './utils/drawerFit';
 import useProfile from './useProfile';
 import useMediaQuery from './useMediaQuery';
@@ -654,7 +654,12 @@ const App = () => {
   // Cards pinned on a bigger screen beyond this device's limit stay saved but aren't drawn
   const cardEntries = pinnedRows(profile.cards, scoreboardRows).slice(0, DEVICE_MAX_CARDS);
   const pinnedIds = new Set(profile.cards.map(card => card.id));
-  const liveTickerRows = useMemo(() => tickerRows(scoreboardRows), [scoreboardRows]);
+  const { sortMode, tickerHiddenLeagues } = profile;
+  const liveTickerRows = useMemo(
+    () => tickerRows(scoreboardRows, { sort: sortMode, hidden: tickerHiddenLeagues }),
+    [scoreboardRows, sortMode, tickerHiddenLeagues]
+  );
+  const liveLeagues = useMemo(() => tickerLeagues(scoreboardRows), [scoreboardRows]);
 
   const handleTogglePin = (row) => {
     const label = gameLabel(row.game);
@@ -892,11 +897,18 @@ return (
         isDocked={isDrawerDocked}
         canDock={canDock}
         onToggleDock={() => profile.setDrawerMode(isDrawerDocked ? 'float' : 'dock')}
+        collapsedLeagues={profile.collapsedLeagues}
+        onToggleLeague={profile.toggleLeague}
+        sortMode={sortMode}
+        onSortChange={profile.setSortMode}
+        tickerLeagues={liveLeagues}
+        tickerHiddenLeagues={tickerHiddenLeagues}
+        onToggleTickerLeague={profile.toggleTickerLeague}
         focus={scoreboardFocus}
       />
 
       {profile.isTickerOn && (
-        <ScoreTicker rows={liveTickerRows} scoresStatus={scoresStatus} onOpenGame={handleOpenGameInScores} onClose={profile.toggleTicker} />
+        <ScoreTicker rows={liveTickerRows} sortMode={sortMode} hasHiddenLeagues={tickerHiddenLeagues.size > 0} scoresStatus={scoresStatus} onOpenGame={handleOpenGameInScores} onClose={profile.toggleTicker} />
       )}
 
       <UndoToast toast={toast} onUndo={handleUndo} onDismiss={dismissToast} />
