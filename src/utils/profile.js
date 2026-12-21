@@ -1,12 +1,16 @@
 // Everything a viewer saves, as one versioned doc so it can sync to an account later.
-// v2 added Score Mode: pinned score cards, the ticker setting, where the scores drawer goes
-// and which of its leagues are collapsed.
+// v2 added Score Mode: pinned score cards, the ticker setting, where the scores drawer goes,
+// which of its leagues are collapsed, how games are sorted and which leagues the ticker hides.
 export const PROFILE_KEY = 'streambuddy.profile';
 const VERSION = 2;
 
-const emptyScoreMode = () => ({ cards: [], ticker: false, drawer: 'auto', collapsed: [] });
+const emptyScoreMode = () => ({ cards: [], ticker: false, drawer: 'auto', collapsed: [], sort: 'league', tickerHidden: [] });
 
 const DRAWER_MODES = ['auto', 'dock', 'float'];
+
+const SORTS = ['league', 'pulse'];
+
+const stringList = (list) => (Array.isArray(list) ? list.filter(id => typeof id === 'string') : []);
 
 const emptyProfile = () => ({ v: VERSION, follow: { teams: [] }, scoreMode: emptyScoreMode() });
 
@@ -22,8 +26,18 @@ const migrate = (saved) => {
 
   const cards = Array.isArray(saved.scoreMode?.cards) ? saved.scoreMode.cards.filter(isCard) : [];
   const drawer = DRAWER_MODES.includes(saved.scoreMode?.drawer) ? saved.scoreMode.drawer : 'auto';
-  const collapsed = Array.isArray(saved.scoreMode?.collapsed) ? saved.scoreMode.collapsed.filter(id => typeof id === 'string') : [];
-  return { ...saved, scoreMode: { cards, ticker: saved.scoreMode?.ticker === true, drawer, collapsed } };
+  const sort = SORTS.includes(saved.scoreMode?.sort) ? saved.scoreMode.sort : 'league';
+  return {
+    ...saved,
+    scoreMode: {
+      cards,
+      ticker: saved.scoreMode?.ticker === true,
+      drawer,
+      collapsed: stringList(saved.scoreMode?.collapsed),
+      sort,
+      tickerHidden: stringList(saved.scoreMode?.tickerHidden)
+    }
+  };
 };
 
 export const loadProfile = () => {
@@ -49,7 +63,8 @@ export const toggleTeam = (profile, key) => {
   return { ...profile, follow: { ...profile.follow, teams } };
 };
 
-export const toggleCollapsed = (collapsed, league) =>
-  (collapsed.includes(league) ? collapsed.filter(id => id !== league) : [...collapsed, league]);
+// Adds the league if it's missing, removes it if it's there. Used for collapsed and ticker-hidden leagues.
+export const toggleLeagueIn = (list, league) =>
+  (list.includes(league) ? list.filter(id => id !== league) : [...list, league]);
 
 export const updateScoreMode = (profile, changes) => ({ ...profile, scoreMode: { ...profile.scoreMode, ...changes } });

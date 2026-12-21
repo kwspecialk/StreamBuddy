@@ -55,26 +55,32 @@ export const buildScoreboard = ({ scores, matches, videoUrls, sourceIndices, dis
   });
 };
 
-// Every league /api/scores serves, in drawer order: grouped by sport, biggest first
+// Every league /api/scores serves, in drawer order: grouped by sport, biggest first.
+// The short name is for tight spots: the ticker and row tags when sorted by Pulse.
 export const LEAGUES = [
-  ['nfl', 'NFL'],
-  ['cfb', 'College Football'],
-  ['nba', 'NBA'],
-  ['cbb', 'College Basketball'],
-  ['nbl', 'NBL'],
-  ['nhl', 'NHL'],
-  ['pl', 'Premier League'],
-  ['laliga', 'LaLiga'],
-  ['seriea', 'Serie A'],
-  ['bundesliga', 'Bundesliga'],
-  ['ligue1', 'Ligue 1'],
-  ['mls', 'MLS'],
-  ['liga-mx', 'Liga MX'],
-  ['allsvenskan', 'Allsvenskan']
+  ['nfl', 'NFL', 'NFL'],
+  ['cfb', 'College Football', 'CFB'],
+  ['nba', 'NBA', 'NBA'],
+  ['cbb', 'College Basketball', 'CBB'],
+  ['nbl', 'NBL', 'NBL'],
+  ['nhl', 'NHL', 'NHL'],
+  ['pl', 'Premier League', 'EPL'],
+  ['laliga', 'LaLiga', 'LaLiga'],
+  ['seriea', 'Serie A', 'Serie A'],
+  ['bundesliga', 'Bundesliga', 'Bundesliga'],
+  ['ligue1', 'Ligue 1', 'Ligue 1'],
+  ['mls', 'MLS', 'MLS'],
+  ['liga-mx', 'Liga MX', 'Liga MX'],
+  ['allsvenskan', 'Allsvenskan', 'Allsvenskan']
 ];
 
 const LEAGUE_ORDER = new Map(LEAGUES.map(([id], index) => [id, index]));
-const LEAGUE_NAMES = new Map(LEAGUES);
+const LEAGUE_NAMES = new Map(LEAGUES.map(([id, name]) => [id, name]));
+const LEAGUE_SHORT_NAMES = new Map(LEAGUES.map(([id, , short]) => [id, short]));
+
+export const leagueName = (league) => LEAGUE_NAMES.get(league) || league.toUpperCase();
+export const leagueShortName = (league) => LEAGUE_SHORT_NAMES.get(league) || league.toUpperCase();
+export const compareLeagues = (a, b) => (LEAGUE_ORDER.get(a) ?? LEAGUES.length) - (LEAGUE_ORDER.get(b) ?? LEAGUES.length);
 
 // Live games by Pulse, then the rest of the day by start time, then finals, most recent first
 const STATUS_RANK = { live: 0, break: 0, pre: 1, final: 2 };
@@ -93,28 +99,41 @@ export const countFor = (rows, filter, follows) => rows.filter(row => {
   return true;
 }).length;
 
-// One section per league, in LEAGUES order. Leagues with only finals left go to the bottom.
-export const groupScoreboard = (rows, filter, follows) => {
+const STATUS_SECTIONS = [
+  { id: 'live', label: 'Live', test: game => isInPlay(game) },
+  { id: 'upcoming', label: 'Later today', test: game => game.status === 'pre' },
+  { id: 'final', label: 'Final', test: game => game.status === 'final' }
+];
+
+// One league per section, in LEAGUES order, with leagues that only have finals left at the bottom
+const byLeague = (rows) => {
+  const leagues = new Map();
+  rows.forEach(row => {
+    if (!leagues.has(row.game.league)) leagues.set(row.game.league, []);
+    leagues.get(row.game.league).push(row);
+  });
+
+  return Array.from(leagues, ([league, leagueRows]) => ({
+    id: league,
+    kind: 'league',
+    label: leagueName(league),
+    rows: leagueRows.sort(compareRows),
+    liveCount: leagueRows.filter(row => isInPlay(row.game)).length,
+    isDone: leagueRows.every(row => row.game.status === 'final')
+  })).sort((a, b) => a.isDone - b.isDone || compareLeagues(a.id, b.id));
+};
+
+// Every league mixed: live by Pulse, then later today, then finals
+const byStatus = (rows) => STATUS_SECTIONS
+  .map(section => ({ id: section.id, kind: 'status', label: section.label, rows: rows.filter(row => section.test(row.game)).sort(compareRows) }))
+  .filter(section => section.rows.length > 0);
+
+// `sort` is 'league' or 'pulse'. Empty sections are left out.
+export const groupScoreboard = (rows, filter, follows, sort = 'league') => {
   const visible = rows.filter(row => {
     if (filter === 'live') return isInPlay(row.game);
     if (filter === 'following') return isFollowedGame(row.game, follows);
     return true;
   });
-
-  const byLeague = new Map();
-  visible.forEach(row => {
-    if (!byLeague.has(row.game.league)) byLeague.set(row.game.league, []);
-    byLeague.get(row.game.league).push(row);
-  });
-
-  const sections = Array.from(byLeague, ([league, leagueRows]) => ({
-    id: league,
-    label: LEAGUE_NAMES.get(league) || league.toUpperCase(),
-    rows: leagueRows.sort(compareRows),
-    liveCount: leagueRows.filter(row => isInPlay(row.game)).length,
-    isDone: leagueRows.every(row => row.game.status === 'final')
-  }));
-
-  const order = (section) => LEAGUE_ORDER.get(section.id) ?? LEAGUES.length;
-  return sections.sort((a, b) => a.isDone - b.isDone || order(a) - order(b));
+  return sort === 'pulse' ? byStatus(visible) : byLeague(visible);
 };

@@ -1,6 +1,6 @@
-import { CARD_SIZE, cardFractions, cardPixels, moveCard, pinCard, pinnedRows, tickerDuration, tickerRows, unpinCard } from './scoreCards';
+import { CARD_SIZE, cardFractions, cardPixels, moveCard, pinCard, pinnedRows, tickerDuration, tickerLeagues, tickerRows, unpinCard } from './scoreCards';
 
-const row = (id, status, pulse) => ({ game: { id, status }, pulse: { score: pulse } });
+const row = (id, status, pulse, league = 'nfl') => ({ game: { id, status, league }, pulse: { score: pulse } });
 const GRID = { width: 1000, height: 600 };
 
 describe('pinCard', () => {
@@ -72,6 +72,14 @@ describe('ticker', () => {
   it('lists games in play, hottest first', () => {
     const rows = [row('cold', 'live', 12), row('later', 'pre', 40), row('half', 'break', 55), row('done', 'final', 0), row('hot', 'live', 88)];
     expect(tickerRows(rows).map(r => r.game.id)).toEqual(['hot', 'half', 'cold']);
+  });
+
+  it('groups by league in league order, skipping hidden leagues', () => {
+    const rows = [row('nba-hot', 'live', 90, 'nba'), row('cbb', 'live', 70, 'cbb'), row('nfl-cold', 'live', 10), row('nfl-hot', 'live', 60), row('pl', 'live', 99, 'pl')];
+
+    expect(tickerRows(rows, { sort: 'league' }).map(r => r.game.id)).toEqual(['nfl-hot', 'nfl-cold', 'nba-hot', 'cbb', 'pl']);
+    expect(tickerRows(rows, { sort: 'pulse', hidden: new Set(['cbb', 'pl']) }).map(r => r.game.id)).toEqual(['nba-hot', 'nfl-hot', 'nfl-cold']);
+    expect(tickerLeagues([...rows, row('later', 'pre', 0, 'nhl')])).toEqual(['nfl', 'nba', 'cbb', 'pl']);
   });
 
   it('scales the crawl with the number of games', () => {

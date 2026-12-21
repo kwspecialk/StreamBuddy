@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Star, Pin, ChevronDown } from 'lucide-react';
 import { useEscapeKey } from '../useModalBehavior';
-import { countFor, groupScoreboard, statusText } from '../utils/scoreboard';
+import { countFor, groupScoreboard, leagueShortName, statusText } from '../utils/scoreboard';
 import { isFollowedGame, isInPlay, leaderOf, teamKey } from '../utils/gamePulse';
 import './ScoreboardDrawer.css';
 
 const FILTER_LABELS = { live: 'Live', all: 'All today', following: 'Following' };
+
+const SORT_LABELS = { league: 'League', pulse: 'Pulse' };
 
 const pulseReasons = ({ game, pulse }) => [
   pulse.closeAndLate && 'Close and late',
@@ -115,7 +117,7 @@ export const GameMenu = ({ row, tiles, canAdd, follows, onWatchNow, onAdd, onRep
   );
 };
 
-const GameRow = ({ row, isOpen, onToggle, follows, isPinned, canDrag, onDragStateChange, onWatchNow, onAdd, onTogglePin, menuProps }) => {
+const GameRow = ({ row, isOpen, onToggle, follows, isPinned, showLeague, canDrag, onDragStateChange, onWatchNow, onAdd, onTogglePin, menuProps }) => {
   const { game, match, pulse, screenIndex } = row;
   const leader = game.status === 'pre' ? null : leaderOf(game);
   const isLive = game.status === 'live';
@@ -169,6 +171,7 @@ const GameRow = ({ row, isOpen, onToggle, follows, isPinned, canDrag, onDragStat
           {isInPlay(game) && <PulseMeter value={pulse.score} />}
         </span>
         <span className="scoreboard-row__badges">
+          {showLeague && <span className="score-badge score-badge--league">{leagueShortName(game.league)}</span>}
           {screenIndex >= 0 && <span className="score-badge score-badge--screen">{screenIndex === 0 ? 'Main stream' : `Stream ${screenIndex + 1}`}</span>}
           {pulse.closeAndLate && <span className="score-badge score-badge--close">Close &amp; late</span>}
           {pulse.upset && <span className="score-badge score-badge--upset">Upset watch</span>}
@@ -239,13 +242,18 @@ const ScoreboardDrawer = ({
   onToggleDock,
   collapsedLeagues,
   onToggleLeague,
+  sortMode,
+  onSortChange,
+  tickerLeagues,
+  tickerHiddenLeagues,
+  onToggleTickerLeague,
   focus
 }) => {
   const [filter, setFilter] = useState('live');
   const [openGameId, setOpenGameId] = useState(null);
   const headingRef = useRef(null);
 
-  const sections = useMemo(() => groupScoreboard(rows, filter, follows), [rows, filter, follows]);
+  const sections = useMemo(() => groupScoreboard(rows, filter, follows, sortMode), [rows, filter, follows, sortMode]);
   const { ordered, freeze, unfreeze } = useFrozenOrder(sections);
 
   useEscapeKey(isOpen && !isEscapeBlocked, () => {
@@ -297,6 +305,13 @@ const ScoreboardDrawer = ({
     <aside className={`scoreboard${isFullscreen ? ' scoreboard--fullscreen' : ''}${isOverlay ? ' scoreboard--overlay' : ''}`} aria-labelledby="scoreboard-title">
       <div className="scoreboard__header">
         <h2 className="scoreboard__title" id="scoreboard-title" tabIndex={-1} ref={headingRef}>Scores</h2>
+        <div className="scoreboard__sort" role="group" aria-label="Sort games by">
+          {Object.entries(SORT_LABELS).map(([id, label]) => (
+            <button key={id} type="button" className="scoreboard__sort-option" aria-pressed={sortMode === id} onClick={() => onSortChange(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
         <button type="button" className="icon-btn" onClick={onClose} aria-label="Close scores">
           <X size={18} strokeWidth={1.75} />
         </button>
@@ -320,30 +335,36 @@ const ScoreboardDrawer = ({
       <div className="scoreboard__body" onPointerEnter={(event) => event.pointerType === 'mouse' && freeze()} onPointerLeave={unfreeze}>
         {ordered.length === 0 && <p className="scoreboard__empty">{emptyText({ rows, filter, follows, scoresStatus })}</p>}
         {ordered.map(section => {
-          // A league holding the game the ticker just opened stays open even if it was collapsed
-          const isCollapsed = collapsedLeagues.has(section.id) && !section.rows.some(row => row.game.id === openGameId);
+          // Sorted by Pulse, sections are Live / Later today / Final and can't collapse.
+          // A league holding the game the ticker just opened stays open even if it was collapsed.
+          const isLeague = section.kind === 'league';
+          const isCollapsed = isLeague && collapsedLeagues.has(section.id) && !section.rows.some(row => row.game.id === openGameId);
           const listId = `scoreboard-league-${section.id}`;
           return (
             <section key={section.id} className={`scoreboard__section${isCollapsed ? ' scoreboard__section--collapsed' : ''}`} aria-label={section.label}>
-              <h3 className="scoreboard__league">
-                <button
-                  type="button"
-                  className="scoreboard__league-toggle"
-                  aria-expanded={!isCollapsed}
-                  aria-controls={listId}
-                  onClick={() => {
-                    if (!isCollapsed && section.rows.some(row => row.game.id === openGameId)) setOpenGameId(null);
-                    onToggleLeague(section.id);
-                  }}
-                >
-                  <ChevronDown className="scoreboard__league-chevron" size={16} strokeWidth={2} aria-hidden="true" />
-                  <span className="scoreboard__league-name">{section.label}</span>
-                  <span className="scoreboard__league-count">
-                    {section.liveCount > 0 && filter !== 'live' && <span className="scoreboard__league-live">{section.liveCount} live</span>}
-                    {section.rows.length}
-                  </span>
-                </button>
-              </h3>
+              {isLeague ? (
+                <h3 className="scoreboard__league">
+                  <button
+                    type="button"
+                    className="scoreboard__league-toggle"
+                    aria-expanded={!isCollapsed}
+                    aria-controls={listId}
+                    onClick={() => {
+                      if (!isCollapsed && section.rows.some(row => row.game.id === openGameId)) setOpenGameId(null);
+                      onToggleLeague(section.id);
+                    }}
+                  >
+                    <ChevronDown className="scoreboard__league-chevron" size={16} strokeWidth={2} aria-hidden="true" />
+                    <span className="scoreboard__league-name">{section.label}</span>
+                    <span className="scoreboard__league-count">
+                      {section.liveCount > 0 && filter !== 'live' && <span className="scoreboard__league-live">{section.liveCount} live</span>}
+                      {section.rows.length}
+                    </span>
+                  </button>
+                </h3>
+              ) : filter !== 'live' && (
+                <h3 className="scoreboard__section-title">{section.label}</h3>
+              )}
               {!isCollapsed && (
                 <ul className="scoreboard__list" id={listId}>
                   {section.rows.map(row => (
@@ -354,6 +375,7 @@ const ScoreboardDrawer = ({
                       onToggle={() => setOpenGameId(current => (current === row.game.id ? null : row.game.id))}
                       follows={follows}
                       isPinned={pinnedIds.has(row.game.id)}
+                      showLeague={!isLeague}
                       onTogglePin={onTogglePin}
                       canDrag={canDrag}
                       onDragStateChange={onDragStateChange}
@@ -372,6 +394,22 @@ const ScoreboardDrawer = ({
       <div className="scoreboard__options">
         <OptionSwitch label="Ticker" isOn={isTickerOn} onToggle={onToggleTicker} />
         {canDock && <OptionSwitch label="Dock beside streams" isOn={isDocked} onToggle={onToggleDock} />}
+        {isTickerOn && tickerLeagues.length > 0 && (
+          <div className="scoreboard__ticker-leagues" role="group" aria-label="Leagues in the ticker">
+            <span className="scoreboard__ticker-leagues-label">In ticker</span>
+            {tickerLeagues.map(league => (
+              <button
+                key={league}
+                type="button"
+                className="scoreboard__league-chip"
+                aria-pressed={!tickerHiddenLeagues.has(league)}
+                onClick={() => onToggleTickerLeague(league)}
+              >
+                {leagueShortName(league)}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </aside>
   );

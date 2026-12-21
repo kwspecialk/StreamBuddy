@@ -1,5 +1,6 @@
 // Score cards float over the streams; the ticker runs along the bottom. Both read scoreboard rows.
 import { isInPlay } from './gamePulse';
+import { compareLeagues } from './scoreboard';
 
 export const CARD_SIZE = { width: 184, height: 84 };
 // Clears the main stream's mute button in the top right
@@ -53,9 +54,15 @@ export const cardFractions = ({ left, top }, grid, size = CARD_SIZE) => {
 };
 
 // Live games for the ticker, hottest first
-export const tickerRows = (rows) => rows
-  .filter(row => isInPlay(row.game))
-  .sort((a, b) => b.pulse.score - a.pulse.score);
+// Games in play, minus any league the viewer hid. Sorted by league (hottest first within each)
+// or by Pulse across every league.
+export const tickerRows = (rows, { sort = 'pulse', hidden = new Set() } = {}) => rows
+  .filter(row => isInPlay(row.game) && !hidden.has(row.game.league))
+  .sort((a, b) => (sort === 'league' ? compareLeagues(a.game.league, b.game.league) : 0) || b.pulse.score - a.pulse.score);
+
+// The leagues with games in play, in league order, for the ticker's league chips
+export const tickerLeagues = (rows) => Array.from(new Set(rows.filter(row => isInPlay(row.game)).map(row => row.game.league)))
+  .sort(compareLeagues);
 
 // Seconds for one full crawl, so every game passes at the same reading speed
 export const tickerDuration = (count) => Math.max(20, count * 7);
