@@ -835,23 +835,6 @@
 }
 
 /* Scrollbar Styling */
-.edit-modal-content::-webkit-scrollbar {
-  width: 6px;
-}
-
-.edit-modal-content::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.edit-modal-content::-webkit-scrollbar-thumb {
-  background: var(--color-p);
-  border-radius: 3px;
-}
-
-.edit-modal-content::-webkit-scrollbar-thumb:hover {
-  background: var(--color-s);
-}
-
 /* Responsive Design */
 @media (max-width: 768px) {
   .edit-streams-modal {

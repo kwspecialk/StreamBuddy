@@ -77,22 +77,28 @@ img {
   outline: none;
 }
 
-/* Scrollbar Styling */
+/* Scrollbars: thin and neutral everywhere. Teal is for actions, so it stays off them. */
+:root {
+  scrollbar-color: var(--color-dark-border-medium) transparent;
+  scrollbar-width: thin;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(31, 41, 55, 0.8);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-p-shadow);
+  background: var(--color-dark-border-medium);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-s);
+  background: var(--color-text-disabled);
 }
 
 /* Selection styling */

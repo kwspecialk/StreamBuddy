@@ -121,6 +121,9 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* Room for the scrollbar is kept even when the list fits, so opening a league doesn't
+     push the rows sideways */
+  scrollbar-gutter: stable;
   padding: var(--space-xs) var(--space-sm) var(--space-md);
 }
 

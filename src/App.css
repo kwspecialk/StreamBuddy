@@ -626,22 +626,6 @@
   background-color: rgba(55, 81, 62, 0.8);
 }
 
-.overflow-y-auto::-webkit-scrollbar {
-  width: 6px;
-}
-
-.overflow-y-auto::-webkit-scrollbar-track {
-  background: rgba(31, 41, 55, 0.8);
-}
-
-.overflow-y-auto::-webkit-scrollbar-thumb {
-  background: var(--color-p);
-  border-radius: 3px;
-}
-
-.overflow-y-auto::-webkit-scrollbar-thumb:hover {
-  background: var(--color-s);
-}
 .url-item.dragging {
   opacity: 0.5;
 }
@@ -1319,44 +1303,6 @@
   flex-grow: 1;
 }
 /* All Live Events section should be scrollable */
-
-/* Style the scrollbar for the matches list */
-.matches-list::-webkit-scrollbar {
-  width: 6px;
-}
-
-.matches-list::-webkit-scrollbar-track {
-  background: rgba(31, 55, 41, 0.354);
-}
-
-.matches-list::-webkit-scrollbar-thumb {
-  background: var(--color-dark-surface);
-}
-
-.matches-list::-webkit-scrollbar-thumb:hover {
-  background: var(--color-dark-surface-lighter);
-}
-
-.sidebar-content::-webkit-scrollbar,
-.matches-list::-webkit-scrollbar {
-  width: 6px;
-}
-
-.sidebar-content::-webkit-scrollbar-track,
-.matches-list::-webkit-scrollbar-track {
-  background: rgba(31, 55, 41, 0.354);
-}
-
-.sidebar-content::-webkit-scrollbar-thumb,
-.matches-list::-webkit-scrollbar-thumb {
-  background: var(--color-dark-surface);
-  border-radius: 3px;
-}
-
-.sidebar-content::-webkit-scrollbar-thumb:hover,
-.matches-list::-webkit-scrollbar-thumb:hover {
-  background: var(--color-dark-surface-lighter);
-}
 
 .video-container.active iframe {
   pointer-events: auto;
