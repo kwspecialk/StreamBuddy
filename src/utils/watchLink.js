@@ -28,3 +28,22 @@ export const stripWatchParams = (href) => {
 
 // The same stream URL MovieDetailsModal plays
 export const movieStreamUrl = (tmdb) => `https://vidsrc.sh/embed/movie/${tmdb}`;
+
+// TV streams are built and read back here, so the two can't drift apart when the host changes
+const TV_STREAM_PATTERN = /^(https:\/\/(?:vidsrc\.sh|2embed\.cc)\/embed\/tv\/)(\d+)\/(\d+)-(\d+)/;
+
+export const tvStreamUrl = (tmdb, season, episode, baseUrl = 'https://vidsrc.sh/embed/tv/') =>
+  `${baseUrl}${tmdb}/${season}-${episode}`;
+
+// Returns { baseUrl, tmdbId, season, episode } for a TV stream URL, or null
+export const parseTVStreamUrl = (url) => {
+  const match = url.match(TV_STREAM_PATTERN);
+  if (!match) return null;
+  return { baseUrl: match[1], tmdbId: match[2], season: Number(match[3]), episode: Number(match[4]) };
+};
+
+// "Succession" or "Succession S01E01" -> "Succession S01E02"
+export const episodeTitle = (title, season, episode) => {
+  const seriesTitle = title.replace(/(?:\s+-)?\s*S\d+E\d+$/, '');
+  return `${seriesTitle} S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`.trim();
+};

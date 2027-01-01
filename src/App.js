@@ -650,6 +650,23 @@ const App = () => {
     showUndo(`Replaced ${tileLabel(replacedUrl)} with ${label}.`, snapshot);
   };
 
+  // The next episode takes over its stream's place, title and audio settings.
+  // nextUrl is null when there is no next episode.
+  const handleChangeEpisode = (url, nextUrl, title) => {
+    if (!nextUrl) {
+      showUndo(`No next episode found after ${title}.`, null);
+      return;
+    }
+    if (videoUrls.some(otherUrl => getStreamKey(otherUrl) === nextUrl)) {
+      showUndo(`${title} is already open.`, null);
+      return;
+    }
+    // The lookup takes a moment, so work from the streams as they are now
+    setVideoUrls(prev => prev.map(otherUrl => (otherUrl === url ? nextUrl : otherUrl)));
+    rememberMatch(nextUrl, { ...sourceIndices[url]?.match, title }, url);
+    streamAudio.moveStream(url, nextUrl);
+  };
+
   // ---------- Score cards and ticker ----------
   // Cards pinned on a bigger screen beyond this device's limit stay saved but aren't drawn
   const cardEntries = pinnedRows(profile.cards, scoreboardRows).slice(0, DEVICE_MAX_CARDS);
@@ -859,6 +876,7 @@ return (
         onClearAllStreams={handleClearAllStreams}
         onRefreshStream={handleStreamRecovery}
         onReorderStreams={handleReorderUrls}
+        onChangeEpisode={handleChangeEpisode}
         onMakeMain={handleMakeMain}
         onOpenStreamBrowser={() => {
           setShowEditStreams(false);

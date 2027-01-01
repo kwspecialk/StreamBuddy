@@ -3,6 +3,7 @@ import { X, RefreshCw, Plus, ArrowUpToLine, GripVertical, Trash2, ChevronRight, 
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { LAYOUTS } from '../layouts';
 import { tmdbApi } from '../utils/tmdbApi';
+import { episodeTitle, parseTVStreamUrl, tvStreamUrl } from '../utils/watchLink';
 import useModalBehavior from '../useModalBehavior';
 
 const CLEAR_ALL_CONFIRM_MS = 3000;
@@ -23,6 +24,7 @@ const EditStreamsModal = ({
   onClearAllStreams,
   onRefreshStream,
   onReorderStreams,
+  onChangeEpisode,
   onMakeMain,
   onOpenStreamBrowser,
   formatApiUrl,
@@ -75,114 +77,28 @@ const EditStreamsModal = ({
     }
   }, [videoUrls, streamTitles]);
 
-  // Helper function to detect TV show URLs
-  const isTVShowUrl = (url) => {
-    return url.includes('vidsrc.sh/embed/tv/') || url.includes('2embed.cc/embed/tv/');
-  };
-
-  // Helper function to parse TV show URL and extract season/episode info
-  const parseTVShowUrl = (url) => {
-    const vidsrcMatch = url.match(/vidsrc\.xyz\/embed\/tv\/(\d+)\/(\d+)-(\d+)/);
-    const embedMatch = url.match(/2embed\.cc\/embed\/tv\/(\d+)\/(\d+)-(\d+)/);
-    
-    const match = vidsrcMatch || embedMatch;
-    if (match) {
-      return {
-        tmdbId: match[1],
-        season: parseInt(match[2]),
-        episode: parseInt(match[3]),
-        baseUrl: url.includes('vidsrc.sh') ? 'https://vidsrc.sh/embed/tv/' : 'https://2embed.cc/embed/tv/'
-      };
-    }
-    return null;
-  };
-
-  // Function to handle next episode using TMDB API for accurate episode checking
+  // Looks the next episode up on TMDB, so the last one of a season leads to the next season
   const handleNextEpisode = async (url, index) => {
-    const tvInfo = parseTVShowUrl(url);
-    if (!tvInfo) return;
+    const { tmdbId, season, episode, baseUrl } = parseTVStreamUrl(url);
+    const currentTitle = getStreamTitle(url, index);
 
-    // Add loading state
     setNextEpisodeLoading(prev => new Set([...prev, index]));
+    const next = await tmdbApi.getNextEpisode(tmdbId, season, episode);
+    setNextEpisodeLoading(prev => {
+      const updated = new Set(prev);
+      updated.delete(index);
+      return updated;
+    });
 
-    try {
-      console.log(`Checking next episode for TMDB ID: ${tvInfo.tmdbId}, Current: S${tvInfo.season}E${tvInfo.episode}`);
-      
-      // Use TMDB API to find the next available episode
-      const nextEpisodeInfo = await tmdbApi.getNextEpisode(
-        tvInfo.tmdbId, 
-        tvInfo.season, 
-        tvInfo.episode
-      );
-      
-      if (!nextEpisodeInfo.found) {
-        console.log(`No more episodes available after S${tvInfo.season}E${tvInfo.episode}`);
-        return;
-      }
-      
-      const { season: nextSeason, episode: nextEpisode } = nextEpisodeInfo;
-      
-      // Build new URL
-      const newUrl = `${tvInfo.baseUrl}${tvInfo.tmdbId}/${nextSeason}-${nextEpisode}`;
-
-      const oldBaseKeyUrl = getBaseUrlForKey(url);
-      const newBaseKeyUrl = getBaseUrlForKey(newUrl);
-      
-      // Get the series title (without episode info) from the old URL
-      const existingTitle = streamTitles[oldBaseKeyUrl];
-      let seriesTitle = existingTitle;
-      
-      // If the existing title contains episode info, extract just the series title
-      if (existingTitle && existingTitle.includes(' - S')) {
-        seriesTitle = existingTitle.split(' - S')[0];
-      } else if (existingTitle && /S\d+E\d+/.test(existingTitle)) {
-        // If the title ends with episode format (like "Andor S01E01"), extract the series name
-        seriesTitle = existingTitle.replace(/\s*S\d+E\d+.*$/, '').trim();
-      }
-      
-      // If we have a series title (not generic SxxExx), preserve it for the new episode
-      if (seriesTitle && seriesTitle.trim() && !/^S\d+E\d+$/.test(seriesTitle)) {
-        // Clean up: if old URL had a title with episode info, remove it
-        if (oldBaseKeyUrl !== newBaseKeyUrl && existingTitle && existingTitle.includes(' - S')) {
-          setStreamTitles(prev => {
-            const updated = { ...prev };
-            delete updated[oldBaseKeyUrl];
-            updated[newBaseKeyUrl] = seriesTitle;
-            return updated;
-          });
-        } else {
-          setStreamTitles(prev => ({
-            ...prev,
-            [newBaseKeyUrl]: seriesTitle
-          }));
-        }
-      }
-      
-      // Replace the current URL with the next episode URL
-      const newUrls = [...videoUrls];
-      newUrls[index] = newUrl;
-      onReorderStreams(newUrls);
-      
-      // Log the change for user feedback
-      if (nextSeason > tvInfo.season) {
-        console.log(`🎉 Jumped to next season! S${tvInfo.season}E${tvInfo.episode} → S${nextSeason}E${nextEpisode}`);
-      } else {
-        console.log(`📺 Advanced to next episode: S${tvInfo.season}E${tvInfo.episode} → S${nextSeason}E${nextEpisode}`);
-      }
-      console.log(`New URL: ${newUrl}`);
-      
-    } catch (error) {
-      console.error('Error advancing episode:', error);
-    } finally {
-      // Remove loading state
-      setTimeout(() => {
-        setNextEpisodeLoading(prev => {
-          const next = new Set(prev);
-          next.delete(index);
-          return next;
-        });
-      }, 500);
+    if (!next.found) {
+      onChangeEpisode(url, null, currentTitle);
+      return;
     }
+
+    const nextUrl = tvStreamUrl(tmdbId, next.season, next.episode, baseUrl);
+    const nextTitle = episodeTitle(currentTitle, next.season, next.episode);
+    setStreamTitles(prev => ({ ...prev, [nextUrl]: nextTitle }));
+    onChangeEpisode(url, nextUrl, nextTitle);
   };
 
   // Clearing can't be undone, so the first click asks for a second one
@@ -238,7 +154,7 @@ const EditStreamsModal = ({
 
   const getStreamTitle = useCallback((url, index) => {
     const baseKeyUrl = getBaseUrlForKey(url);
-    const tvInfo = parseTVShowUrl(url);
+    const tvInfo = parseTVStreamUrl(url);
 
     // Sports streams always use the match title, over any title saved from the URL
     if (sourceIndices[url]?.match?.sources?.length > 0) {
@@ -562,7 +478,7 @@ const EditStreamsModal = ({
                                     <RefreshCw size={16} />
                                   </button>
                                   {/* Next Episode button for TV shows */}
-                                  {isTVShowUrl(url) && (
+                                  {parseTVStreamUrl(url) && (
                                     <button
                                       className={`action-btn-new next-episode-btn ${isNextEpisodeLoading ? 'loading' : ''}`}
                                       onClick={() => handleNextEpisode(url, index)}

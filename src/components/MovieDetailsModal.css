@@ -147,8 +147,7 @@
 }
 
 .title-modal__episode[aria-pressed="true"] {
-  background: var(--color-dark-surface);
-  box-shadow: inset 2px 0 0 var(--color-s);
+  background: var(--color-dark-surface-hover);
 }
 
 .title-modal__still {
