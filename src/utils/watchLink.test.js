@@ -1,4 +1,6 @@
-import { parseWatchLink, hasWatchParams, stripWatchParams, movieStreamUrl } from './watchLink';
+import {
+  parseWatchLink, hasWatchParams, stripWatchParams, movieStreamUrl, tvStreamUrl, parseTVStreamUrl, episodeTitle
+} from './watchLink';
 
 describe('parseWatchLink', () => {
   it('reads a movie link', () => {
@@ -41,4 +43,31 @@ describe('stripWatchParams', () => {
 
 it('builds the same stream URL as the movie modal', () => {
   expect(movieStreamUrl(13)).toBe('https://vidsrc.sh/embed/movie/13');
+});
+
+describe('parseTVStreamUrl', () => {
+  it('reads back the URLs tvStreamUrl builds', () => {
+    const url = tvStreamUrl(76331, 1, 10);
+    expect(url).toBe('https://vidsrc.sh/embed/tv/76331/1-10');
+    expect(parseTVStreamUrl(url))
+      .toEqual({ baseUrl: 'https://vidsrc.sh/embed/tv/', tmdbId: '76331', season: 1, episode: 10 });
+  });
+
+  it('reads refreshed streams and keeps the 2embed host', () => {
+    expect(parseTVStreamUrl('https://vidsrc.sh/embed/tv/76331/2-3?refresh_id=123')).toMatchObject({ season: 2, episode: 3 });
+    const { baseUrl, tmdbId } = parseTVStreamUrl('https://2embed.cc/embed/tv/76331/1-1');
+    expect(tvStreamUrl(tmdbId, 1, 2, baseUrl)).toBe('https://2embed.cc/embed/tv/76331/1-2');
+  });
+
+  it('ignores movies and sports', () => {
+    expect(parseTVStreamUrl(movieStreamUrl(13))).toBeNull();
+    expect(parseTVStreamUrl('https://example.com/embed/nfl-redzone-31494_540p')).toBeNull();
+  });
+});
+
+it('puts the new episode in the title, whichever format the old one had', () => {
+  expect(episodeTitle('Succession', 1, 2)).toBe('Succession S01E02');
+  expect(episodeTitle('Succession S01E01', 1, 2)).toBe('Succession S01E02');
+  expect(episodeTitle('Succession - S1E10', 2, 1)).toBe('Succession S02E01');
+  expect(episodeTitle('S1E01', 1, 2)).toBe('S01E02');
 });
